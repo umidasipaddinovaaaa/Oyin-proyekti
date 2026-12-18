@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Subway Surfers — Endless Runner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      background: #0b1020;
+      color: #fff;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .coin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff3a1, #facc15 55%, #b45309);
+      display: inline-block;
+    }
+
+    #powerupBar {
+      position: fixed;
+      top: 66px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .power-pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .power-fill {
+      width: 80px;
+      height: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .power-fill > div {
+      height: 100%;
+      width: 100%;
+      transition: width 0.1s linear;
+    }
+
+    /* Overlay screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.55), rgba(2, 6, 23, 0.88));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .title {
+      font-size: clamp(36px, 7vw, 68px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fde047 0%, #f97316 55%, #ef4444 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 16px rgba(249, 115, 22, 0.45));
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: #cbd5e1;
+      max-width: 420px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      border: none;
+      padding: 14px 36px;
+      font-size: 20px;
+      font-weight: 800;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .stats-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 16px 22px;
+      border-radius: 16px;
+      min-width: 280px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Mobile controls */
+    #touchControls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 12px;
+      z-index: 15;
+    }
+
+    .t-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      #touchControls {
+        display: flex;
+      }
+    }
+
+    .controls-hint {
+      margin-top: 18px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="badge">Hisob: <span id="scoreEl">0</span></div>
+      <div class="badge">Rekord: <span id="bestEl">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="badge"><span class="coin-dot"></span> <span id="coinsEl">0</span></div>
+      <div class="badge" id="muteBtn" style="pointer-events:auto; cursor:pointer;" title="Ovozni o'chirish/yoqish">🔊</div>
+    </div>
+  </div>
+
+  <!-- Active Powerups -->
+  <div id="powerupBar">
+    <div class="power-pill" id="magnetPill">
+      <span>🧲 Magnit</span>
+      <div class="power-fill"><div id="magnetFill" style="background:#f43f5e;"></div></div>
+    </div>
+    <div class="power-pill" id="shieldPill">
+      <span>🛡️ Qalqon</span>
+      <div class="power-fill"><div id="shieldFill" style="background:#38bdf8;"></div></div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="startScreen" class="overlay">
+    <div class="title">Subway Surfers</div>
+    <div class="subtitle">
+      Poyezdlar va to'siqlardan qoching, tangalar yig'ing, Magnit va Qalqon bonuslaridan foydalaning!
+    </div>
+    <button class="btn" id="startBtn">O'YNASH</button>
+    <div class="controls-hint">
+      ⬅️ ➡️ (A/D) — Yo'lak | ⬆️ (W/Space) — Sakrash | ⬇️ (S) — Egilish
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverScreen" class="overlay hidden">
+    <div class="title" style="font-size: clamp(32px, 6vw, 56px);">O'YIN TUGADI</div>
+    <div class="stats-box">
+      <div>
+        <div class="stat-label">Hisob</div>
+        <div class="stat-val" id="finalScore">0</div>
+      </div>
+      <div>
+        <div class="stat-label">Tangalar</div>
+        <div class="stat-val" id="finalCoins">0</div>
+      </div>
+      <div>
+        <div class="stat-label">Rekord</div>
+        <div class="stat-val" id="finalBest">0</div>
+      </div>
+    </div>
+    <button class="btn" id="restartBtn">QAYTA O'YNASH</button>
+  </div>
+
+  <!-- Mobile Buttons -->
+  <div id="touchControls">
+    <button class="t-btn" id="btnLeft">⬅</button>
+    <button class="t-btn" id="btnDown">⬇</button>
+    <button class="t-btn" id="btnUp">⬆</button>
+    <button class="t-btn" id="btnRight">➡</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const scoreEl = document.getElementById('scoreEl');
+    const bestEl = document.getElementById('bestEl');
+    const coinsEl = document.getElementById('coinsEl');
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const finalScore = document.getElementById('finalScore');
+    const finalCoins = document.getElementById('finalCoins');
+    const finalBest = document.getElementById('finalBest');
+    const muteBtn = document.getElementById('muteBtn');
+    const magnetPill = document.getElementById('magnetPill');
+    const magnetFill = document.getElementById('magnetFill');
+    const shieldPill = document.getElementById('shieldPill');
+    const shieldFill = document.getElementById('shieldFill');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    // Audio (Web Audio API)
+    let audioCtx = null;
+    let muted = false;
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, type = 'sine', dur = 0.08, vol = 0.08, slide = 0) {
+      if (muted) return;
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    });
+
+    // Game State
+    const BEST_KEY = 'subway_surfers_best_uz';
+    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+    bestEl.textContent = bestScore;
+
+    let running = false;
+    let speed = 18;
+    let score = 0;
+    let coins = 0;
+    let distance = 0;
+    let spawnTimer = 0;
+    let coinTimer = 0;
+    let powerTimer = 0;
+    let shakeTime = 0;
+    let lastTime = 0;
+
+    // Player
+    const player = {
+      lane: 0,           // -1, 0, 1
+      visualLane: 0,
+      y: 0,              // jump height
+      vy: 0,
+      jumping: false,
+      rolling: false,
+      rollTimer: 0,
+      runPhase: 0,
+      magnet: 0,         // seconds left
+      shield: 0          // seconds left
+    };
+
+    const MAGNET_MAX = 8;
+    const SHIELD_MAX = 8;
+
+    // Entities
+    let obstacles = []; // { lane, z, type: 'train'|'low'|'high', length, color }
+    let coinList = [];  // { lane, z, y, collected }
+    let powerups = [];  // { lane, z, type: 'magnet'|'shield' }
+    let particles = []; // { x, y, vx, vy, life, color, size }
+    let buildings = []; // background side buildings
+
+    for (let i = 0; i < 16; i++) {
+      buildings.push({
+        side: i % 2 === 0 ? -1 : 1,
+        z: (i / 16) * 140 + 10,
+        h: 120 + Math.random() * 190,
+        w: 70 + Math.random() * 60,
+        color: `hsl(${215 + Math.random() * 35}, 28%, ${16 + Math.random() * 12}%)`
+      });
+    }
+
+    // 3D -> 2D Projection
+    const MAX_Z = 140;
+    function project(laneOffset, yOffset, z) {
+      const horizonY = H * 0.30;
+      const fov = Math.min(W, H) * 0.72;
+      const depth = z + 8;
+      const scale = fov / depth;
+      const laneWidth = 3.2;
+      const x = W / 2 + laneOffset * laneWidth * scale;
+      const y = horizonY + (3.8 - yOffset) * scale;
+      return { x, y, scale };
+    }
+
+    // Controls
+    function moveLeft() {
+      if (!running) return;
+      if (player.lane > -1) {
+        player.lane--;
+        playTone(320, 'triangle', 0.06, 0.06, -60);
+      }
+    }
+    function moveRight() {
+      if (!running) return;
+      if (player.lane < 1) {
+        player.lane++;
+        playTone(320, 'triangle', 0.06, 0.06, 60);
+      }
+    }
+    function jump() {
+      if (!running) return;
+      if (!player.jumping) {
+        player.jumping = true;
+        player.rolling = false;
+        player.vy = 20;
+        playTone(260, 'sine', 0.14, 0.09, 260);
+      }
+    }
+    function roll() {
+      if (!running) return;
+      if (player.jumping) {
+        player.vy = -26; // fast drop
+      }
+      player.rolling = true;
+      player.rollTimer = 0.62;
+      playTone(180, 'sawtooth', 0.1, 0.05, -90);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (!running && (e.key === 'Enter' || e.key === ' ')) {
+        startGame();
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') moveLeft();
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') moveRight();
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w' || e.key === ' ') jump();
+      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') roll();
+    });
+
+    // Touch / Swipe
+    let sx = 0, sy = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      if (!running) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        dx > 0 ? moveRight() : moveLeft();
+      } else {
+        dy > 0 ? roll() : jump();
+      }
+    }, { passive: true });
+
+    document.getElementById('btnLeft').addEventListener('click', moveLeft);
+    document.getElementById('btnRight').addEventListener('click', moveRight);
+    document.getElementById('btnUp').addEventListener('click', jump);
+    document.getElementById('btnDown').addEventListener('click', roll);
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    function startGame() {
+      ensureAudio();
+      running = true;
+      speed = 20;
+      score = 0;
+      coins = 0;
+      distance = 0;
+      spawnTimer = 0.8;
+      coinTimer = 0.4;
+      powerTimer = 7;
+      shakeTime = 0;
+
+      player.lane = 0;
+      player.visualLane = 0;
+      player.y = 0;
+      player.vy = 0;
+      player.jumping = false;
+      player.rolling = false;
+      player.rollTimer = 0;
+      player.magnet = 0;
+      player.shield = 0;
+
+      obstacles = [];
+      coinList = [];
+      powerups = [];
+      particles = [];
+
+      scoreEl.textContent = '0';
+      coinsEl.textContent = '0';
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+      running = false;
+      shakeTime = 0.35;
+      playTone(140, 'sawtooth', 0.35, 0.14, -100);
+      const total = Math.floor(score);
+      if (total > bestScore) {
+        bestScore = total;
+        localStorage.setItem(BEST_KEY, String(bestScore));
+      }
+      bestEl.textContent = bestScore;
+      finalScore.textContent = total;
+      finalCoins.textContent = coins;
+      finalBest.textContent = bestScore;
+      gameOverScreen.classList.remove('hidden');
+    }
+
+    function spawnBurst(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 160;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.4 + Math.random() * 0.25,
+          maxLife: 0.65,
+          color,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function spawnObstacle() {
+      const lanes = [-1, 0, 1];
+      const count = Math.random() < 0.38 ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const idx = Math.floor(Math.random() * lanes.length);
+        const lane = lanes.splice(idx, 1)[0];
+        const r = Math.random();
+        if (r < 0.48) {
+          const colors = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981'];
+          obstacles.push({
+            lane,
+            z: MAX_Z,
+            type: 'train',
+            length: 14,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        } else if (r < 0.76) {
+          obstacles.push({
+            lane,
+            z: MAX_Z,
+            type: 'low',
+            length: 2.2,
+            color: '#f97316'
+          });
+        } else {
+          obstacles.push({
+            lane,
+            z: MAX_Z,
+            type: 'high',
+            length: 2.2,
+            color: '#eab308'
+          });
+        }
+      }
+    }
+
+    function spawnCoins() {
+      const lane = [-1, 0, 1][Math.floor(Math.random() * 3)];
+      const num = 4 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < num; i++) {
+        coinList.push({
+          lane,
+          z: MAX_Z + i * 3.8,
+          y: 1.0,
+          collected: false
+        });
+      }
+    }
+
+    function spawnPowerup() {
+      const lane = [-1, 0, 1][Math.floor(Math.random() * 3)];
+      const type = Math.random() < 0.5 ? 'magnet' : 'shield';
+      powerups.push({ lane, z: MAX_Z, type });
+    }
+
+    function update(dt) {
+      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+      speed = Math.min(44, speed + dt * 0.45);
+      distance += speed * dt;
+      score += speed * dt * 0.6;
+      scoreEl.textContent = Math.floor(score);
+
+      // Player lane smooth movement
+      player.visualLane += (player.lane - player.visualLane) * Math.min(1, dt * 16);
+      player.runPhase += dt * (speed * 0.52);
+
+      // Jump physics
+      if (player.jumping) {
+        player.y += player.vy * dt;
+        player.vy -= 56 * dt;
+        if (player.y <= 0) {
+          player.y = 0;
+          player.vy = 0;
+          player.jumping = false;
+        }
+      }
+
+      // Roll timer
+      if (player.rolling) {
+        player.rollTimer -= dt;
+        if (player.rollTimer <= 0) player.rolling = false;
+      }
+
+      // Powerup timers
+      if (player.magnet > 0) {
+        player.magnet = Math.max(0, player.magnet - dt);
+        magnetPill.style.display = 'flex';
+        magnetFill.style.width = `${(player.magnet / MAGNET_MAX) * 100}%`;
+      } else {
+        magnetPill.style.display = 'none';
+      }
+
+      if (player.shield > 0) {
+        player.shield = Math.max(0, player.shield - dt);
+        shieldPill.style.display = 'flex';
+        shieldFill.style.width = `${(player.shield / SHIELD_MAX) * 100}%`;
+      } else {
+        shieldPill.style.display = 'none';
+      }
+
+      // Spawners
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnObstacle();
+        spawnTimer = Math.max(0.75, 1.55 - (speed - 20) * 0.025);
+      }
+
+      coinTimer -= dt;
+      if (coinTimer <= 0) {
+        spawnCoins();
+        coinTimer = 1.8 + Math.random() * 1.4;
+      }
+
+      powerTimer -= dt;
+      if (powerTimer <= 0) {
+        spawnPowerup();
+        powerTimer = 10 + Math.random() * 6;
+      }
+
+      // Buildings
+      for (const b of buildings) {
+        b.z -= speed * dt;
+        if (b.z < 2) {
+          b.z = MAX_Z;
+          b.h = 120 + Math.random() * 190;
+        }
+      }
+
+      // Obstacles
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.z -= speed * dt;
+
+        // Collision check near player (z around 0..2.5)
+        const sameLane = Math.abs(player.visualLane - o.lane) < 0.55;
+        const hitZ = o.z < 2.2 && o.z + o.length > 0.2;
+        if (sameLane && hitZ) {
+          let crashed = false;
+          if (o.type === 'train') crashed = true;
+          else if (o.type === 'low' && player.y < 1.35) crashed = true;
+          else if (o.type === 'high' && !player.rolling) crashed = true;
+
+          if (crashed) {
+            if (player.shield > 0) {
+              player.shield = 0;
+              const p = project(o.lane, 1.5, Math.max(1, o.z));
+              spawnBurst(p.x, p.y, '#38bdf8', 18);
+              playTone(440, 'triangle', 0.18, 0.1, -200);
+              obstacles.splice(i, 1);
+              continue;
+            } else {
+              gameOver();
+              return;
+            }
+          }
+        }
+
+        if (o.z + o.length < -6) obstacles.splice(i, 1);
+      }
+
+      // Coins
+      for (let i = coinList.length - 1; i >= 0; i--) {
+        const c = coinList[i];
+        c.z -= speed * dt;
+
+        if (player.magnet > 0 && c.z < 26 && c.z > -2) {
+          c.lane += (player.visualLane - c.lane) * Math.min(1, dt * 10);
+          c.y += (Math.max(0.8, player.y + 0.8) - c.y) * Math.min(1, dt * 8);
+        }
+
+        if (!c.collected && c.z < 2.4 && c.z > -0.8 && Math.abs(player.visualLane - c.lane) < 0.65) {
+          c.collected = true;
+          coins++;
+          score += 10;
+          coinsEl.textContent = coins;
+          const p = project(c.lane, c.y, Math.max(0.5, c.z));
+          spawnBurst(p.x, p.y, '#facc15', 7);
+          playTone(880, 'sine', 0.08, 0.06, 220);
+          coinList.splice(i, 1);
+          continue;
+        }
+
+        if (c.z < -6) coinList.splice(i, 1);
+      }
+
+      // Powerups
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const pw = powerups[i];
+        pw.z -= speed * dt;
+        if (pw.z < 2.4 && pw.z > -0.8 && Math.abs(player.visualLane - pw.lane) < 0.65) {
+          if (pw.type === 'magnet') {
+            player.magnet = MAGNET_MAX;
+            playTone(520, 'triangle', 0.2, 0.09, 320);
+          } else {
+            player.shield = SHIELD_MAX;
+            playTone(400, 'sine', 0.22, 0.09, 280);
+          }
+          const p = project(pw.lane, 1.4, Math.max(0.5, pw.z));
+          spawnBurst(p.x, p.y, pw.type === 'magnet' ? '#f43f5e' : '#38bdf8', 14);
+          powerups.splice(i, 1);
+          continue;
+        }
+        if (pw.z < -6) powerups.splice(i, 1);
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 280 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawBackground() {
+      // Sky
+      const sky = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+      sky.addColorStop(0, '#0f172a');
+      sky.addColorStop(0.6, '#1e3a8a');
+      sky.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H * 0.35);
+
+      // Sun
+      ctx.beginPath();
+      ctx.arc(W / 2, H * 0.26, Math.min(W, H) * 0.09, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.fill();
+
+      // Ground
+      const horizonY = H * 0.30;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      // Buildings
+      const sortedB = [...buildings].sort((a, b) => b.z - a.z);
+      for (const b of sortedB) {
+        const p = project(b.side * 3.1, 0, b.z);
+        const bw = b.w * p.scale * 0.09;
+        const bh = b.h * p.scale * 0.09;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(p.x - (b.side < 0 ? bw : 0), p.y - bh, bw, bh);
+      }
+
+      // Track base
+      const fl = project(-1.85, 0, MAX_Z);
+      const fr = project(1.85, 0, MAX_Z);
+      const nl = project(-1.85, 0, 0);
+      const nr = project(1.85, 0, 0);
+
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(fl.x, fl.y);
+      ctx.lineTo(fr.x, fr.y);
+      ctx.lineTo(nr.x, nr.y);
+      ctx.lineTo(nl.x, nl.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rails & ties
+      const tieOffset = (distance * 0.9) % 4;
+      ctx.strokeStyle = '#64748b';
+      for (let z = 0; z < MAX_Z; z += 4) {
+        const rz = z + (4 - tieOffset);
+        if (rz < 0 || rz > MAX_Z) continue;
+        const l = project(-1.6, 0, rz);
+        const r = project(1.6, 0, rz);
+        ctx.lineWidth = Math.max(1, l.scale * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(r.x, r.y);
+        ctx.stroke();
+      }
+
+      // Lane rails
+      const railXs = [-1.45, -0.55, -0.45, 0.45, 0.55, 1.45];
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      for (const rx of railXs) {
+        const p1 = project(rx, 0, MAX_Z);
+        const p2 = project(rx, 0, 0);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+    }
+
+    function drawObstacle(o) {
+      if (o.z > MAX_Z || o.z + o.length < 0) return;
+      const zFront = Math.max(0.2, o.z);
+      const p = project(o.lane, 0, zFront);
+
+      if (o.type === 'train') {
+        const pBack = project(o.lane, 0, Math.min(MAX_Z, o.z + o.length));
+        const w = p.scale * 2.55;
+        const h = p.scale * 3.1;
+        const wb = pBack.scale * 2.55;
+        const hb = pBack.scale * 3.1;
+
+        // Top
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(p.x - w / 2, p.y - h);
+        ctx.lineTo(p.x + w / 2, p.y - h);
+        ctx.lineTo(pBack.x + wb / 2, pBack.y - hb);
+        ctx.lineTo(pBack.x - wb / 2, pBack.y - hb);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front face
+        ctx.fillStyle = o.color;
+        ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+
+        // Windshield
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(p.x - w * 0.36, p.y - h * 0.82, w * 0.72, h * 0.30);
+
+        // Headlights
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(p.x - w * 0.28, p.y - h * 0.18, Math.max(2, w * 0.08), 0, Math.PI * 2);
+        ctx.arc(p.x + w * 0.28, p.y - h * 0.18, Math.max(2, w * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (o.type === 'low') {
+        const w = p.scale * 2.6;
+        const h = p.scale * 1.25;
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(p.x - w / 2, p.y - h * 0.8, w, h * 0.22);
+      } else if (o.type === 'high') {
+        const w = p.scale * 2.7;
+        const legW = w * 0.12;
+        const topY = p.y - p.scale * 2.8;
+        const barH = p.scale * 1.25;
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(p.x - w / 2, topY, legW, p.scale * 2.8);
+        ctx.fillRect(p.x + w / 2 - legW, topY, legW, p.scale * 2.8);
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(p.x - w / 2, topY, w, barH);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(p.x - w * 0.35, topY + barH * 0.35, w * 0.7, barH * 0.25);
+      }
+    }
+
+    function drawPlayer() {
+      const p = project(player.visualLane, player.y, 1.0);
+      const ground = project(player.visualLane, 0, 1.0);
+      const bob = player.jumping ? 0 : Math.abs(Math.sin(player.runPhase)) * 6;
+      const scale = p.scale;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      const shR = Math.max(10, scale * (player.jumping ? 0.55 : 0.85));
+      ctx.ellipse(ground.x, ground.y, shR, shR * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shield aura
+      if (player.shield > 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - scale * 1.1, scale * 1.25, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      const bodyH = player.rolling ? scale * 1.0 : scale * 1.95;
+      const bodyW = scale * 1.05;
+
+      // Legs
+      if (!player.rolling) {
+        const swing = Math.sin(player.runPhase) * scale * 0.22;
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(p.x - bodyW * 0.38, p.y - scale * 0.75 + swing * 0.4, bodyW * 0.32, scale * 0.75);
+        ctx.fillRect(p.x + bodyW * 0.06, p.y - scale * 0.75 - swing * 0.4, bodyW * 0.32, scale * 0.75);
+      }
+
+      // Hoodie / Torso
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(p.x - bodyW / 2, p.y - bodyH - bob, bodyW, player.rolling ? bodyH * 0.9 : scale * 1.05, 10);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - bodyH - scale * 0.25 - bob, scale * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cap
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - bodyH - scale * 0.32 - bob, scale * 0.4, Math.PI, 0);
+      ctx.fill();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shakeTime > 0) {
+        ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+      }
+
+      drawBackground();
+
+      // Collect drawables sorted far -> near
+      const items = [];
+      for (const o of obstacles) items.push({ z: o.z, draw: () => drawObstacle(o) });
+      for (const c of coinList) {
+        if (c.z > MAX_Z || c.z < 0) continue;
+        items.push({
+          z: c.z,
+          draw: () => {
+            const p = project(c.lane, c.y + Math.sin(performance.now() * 0.006 + c.z) * 0.15, c.z);
+            const r = Math.max(3, p.scale * 0.42);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - r, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = Math.max(1, r * 0.18);
+            ctx.stroke();
+          }
+        });
+      }
+      for (const pw of powerups) {
+        if (pw.z > MAX_Z || pw.z < 0) continue;
+        items.push({
+          z: pw.z,
+          draw: () => {
+            const p = project(pw.lane, 1.3 + Math.sin(performance.now() * 0.008) * 0.2, pw.z);
+            const r = Math.max(6, p.scale * 0.55);
+            ctx.fillStyle = pw.type === 'magnet' ? '#f43f5e' : '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - r, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${Math.max(10, r * 1.1)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pw.type === 'magnet' ? '🧲' : '🛡', p.x, p.y - r);
+          }
+        });
+      }
+
+      items.sort((a, b) => b.z - a.z);
+      for (const it of items) it.draw();
+
+      drawPlayer();
+
+      // Particles
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (running) update(dt);
+      draw();
+      if (running || shakeTime > 0 || particles.length > 0) {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    // Initial render
+    draw();
+  </script>
+</body>
+</html>
